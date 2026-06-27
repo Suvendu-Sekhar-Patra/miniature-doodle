@@ -1,24 +1,38 @@
-const { dbGet, dbAll, dbRun } = require('../database');
+const { PrismaClient } = require('@prisma/client');
+const prisma = new PrismaClient();
 
 class Organization {
   static async create(name) {
-    return await dbRun('INSERT INTO organizations (name) VALUES ($1) RETURNING id', [name]);
+    // Return object matches previous SQL interface { lastID } for compatibility
+    const org = await prisma.organization.create({
+      data: { name }
+    });
+    return { lastID: org.id };
   }
 
   static async findAll() {
-    return await dbAll('SELECT * FROM organizations ORDER BY created_at DESC');
+    return await prisma.organization.findMany({
+      orderBy: { createdAt: 'desc' }
+    });
   }
 
   static async findAllPublic() {
-    return await dbAll('SELECT id, name FROM organizations ORDER BY name ASC');
+    return await prisma.organization.findMany({
+      select: { id: true, name: true },
+      orderBy: { name: 'asc' }
+    });
   }
 
   static async findById(id) {
-    return await dbGet('SELECT * FROM organizations WHERE id = $1', [id]);
+    return await prisma.organization.findUnique({
+      where: { id: parseInt(id) }
+    });
   }
 
   static async findByName(name) {
-    return await dbGet('SELECT id FROM organizations WHERE name = $1', [name]);
+    return await prisma.organization.findUnique({
+      where: { name }
+    });
   }
 }
 

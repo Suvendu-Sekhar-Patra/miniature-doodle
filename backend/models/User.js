@@ -1,15 +1,23 @@
-const { dbGet, dbRun } = require('../database');
+const { PrismaClient } = require('@prisma/client');
+const prisma = new PrismaClient();
 
 class User {
   static async create(email, hashedPassword, organizationId, role) {
-    return await dbRun(
-      'INSERT INTO users (email, password, organization_id, role) VALUES ($1, $2, $3, $4) RETURNING id',
-      [email, hashedPassword, organizationId, role]
-    );
+    const user = await prisma.user.create({
+      data: {
+        email,
+        password: hashedPassword,
+        organizationId: parseInt(organizationId),
+        role
+      }
+    });
+    return { lastID: user.id };
   }
 
   static async findByEmail(email) {
-    return await dbGet('SELECT * FROM users WHERE email = $1', [email]);
+    return await prisma.user.findUnique({
+      where: { email }
+    });
   }
 }
 
