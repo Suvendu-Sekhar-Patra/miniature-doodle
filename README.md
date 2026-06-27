@@ -1,100 +1,123 @@
 # Multi-Tenant Feature Flag Management System
 
-A full-stack, multi-tenant feature flag management system built for SaaS applications. The system allows a global Super Admin to provision organizations, Organization Admins to manage feature flags within their isolated tenant, and End Users to query flag statuses.
+A robust, full-stack multi-tenant feature flag management system designed to support SaaS applications. This system enables global Super Admins to provision organizations, Organization Admins to manage feature flags within their isolated tenants, and End Users to query feature availability. 
 
-## 🚀 Tech Stack
-- **Backend**: Node.js, Express.js
-- **Database**: PostgreSQL (using `pg`)
-- **Frontend**: React.js (via Vite)
-- **Styling**: Tailwind CSS
-- **Authentication**: Custom JWT implementation (`jsonwebtoken` & `bcryptjs`)
-- **Architecture**: MVC (Model-View-Controller) Pattern for the backend API
+The architecture is built with a heavy emphasis on a scalable backend, utilizing an MVC pattern, the Prisma ORM, and custom JWT authentication.
+
+---
+
+## 🏗️ System Architecture
+
+The project is structured as a monorepo consisting of one centralized backend and three distinct frontend applications tailored to specific user roles.
+
+### High-Level Flow
+1. **Frontend Clients** interact with the backend via a RESTful API.
+2. **Express API** intercepts requests, routing them through JWT authentication and role-based authorization middleware.
+3. **Controllers** validate input and execute business logic.
+4. **Prisma ORM (Models)** securely interfaces with the PostgreSQL database, ensuring strict data isolation between tenants.
+
+### Tech Stack
+- **Backend Core**: Node.js, Express.js
+- **Database ORM**: Prisma Client
+- **Database**: PostgreSQL
+- **Authentication**: Custom JWT (`jsonwebtoken`) & password hashing (`bcryptjs`)
 - **API Documentation**: Swagger UI (OpenAPI 3.0)
+- **Frontend Clients**: React.js (Vite) + Tailwind CSS
 
-## 📂 Project Structure
-The repository is structured as a monorepo containing 4 main applications:
-- **`backend/`**: Express API handling database connections, authentication, and routing.
-- **`super-admin-app/`**: React frontend for Super Admins to log in and create new organizations.
-- **`admin-app/`**: React frontend for Organization Admins to sign up, log in, and manage feature flags specific to their tenant.
-- **`user-app/`**: React frontend for End Users to verify if a specific feature is enabled for their organization.
+---
 
-## 🛠️ Setup & Installation
+## ⚙️ Backend Deep Dive
+
+The backend (`/backend`) is the core engine of the system, engineered for maintainability, security, and performance.
+
+### Directory Structure
+```text
+backend/
+├── controllers/       # Business logic (superAdmin, admin, user)
+├── middleware/        # JWT Authentication and Role-based access control
+├── models/            # Data access layer abstracting Prisma calls
+├── prisma/            # Prisma schema and database migrations
+├── routes/            # Express router definitions mapping to controllers
+├── swagger.json       # Centralized OpenAPI 3.0 API documentation
+└── server.js          # Express app initialization and global config
+```
+
+### Database Schema (Prisma)
+The database enforces strict relational integrity and multi-tenant isolation.
+- **Organization**: Represents a tenant in the system.
+- **User**: Represents organization administrators (linked to an `organizationId`).
+- **FeatureFlag**: Represents a toggleable feature (linked to an `organizationId`). Enforces a unique composite constraint on `[organizationId, featureKey]` to prevent key collisions within the same tenant.
+
+### Security & Authentication
+No third-party auth providers are used. The system relies on a custom implementation:
+- **Stateless Sessions**: JWT tokens are issued upon login and carry the user's `id`, `organization_id`, and `role`.
+- **Role-Based Middleware**: `requireSuperAdmin` and `requireOrgAdmin` middleware strictly validate the JWT payload before allowing access to protected routes.
+- **Tenant Isolation**: Backend models dynamically inject the `organizationId` from the verified JWT into Prisma queries, preventing Cross-Tenant Data Leaks.
+
+---
+
+## 👥 System Roles
+
+1. **Super Admin**: A global software host using static, config-based credentials (`admin@super.com`). Capable of creating and monitoring multiple isolated organizations.
+2. **Organization Admin**: Bound to a specific tenant. Capable of signing up, authenticating, and performing full CRUD operations on feature flags strictly within their organization's scope.
+3. **End User**: Unauthenticated end-users who can verify if a specific feature key is enabled for their organization via a streamlined checker interface.
+
+---
+
+## 🚀 Setup & Installation
 
 ### 1. Database Configuration (PostgreSQL)
-You must have a local instance of PostgreSQL running.
-1. Create a database named `feature_flags` in your PostgreSQL instance.
-2. Open `backend/.env`.
-3. Update the `DATABASE_URL` with your local PostgreSQL credentials:
-   ```env
-   DATABASE_URL=postgresql://<USERNAME>:<PASSWORD>@localhost:5432/feature_flags
-   JWT_SECRET=supersecret
-   PORT=3001
-   ```
-*(The backend will automatically create all necessary tables upon a successful connection).*
-
-### 2. Install Dependencies
-You need to install dependencies for the backend and all three frontends.
-Open separate terminal windows and run:
-```bash
-# Terminal 1 - Backend
-cd backend
-npm install
-
-# Terminal 2 - Super Admin App
-cd super-admin-app
-npm install
-
-# Terminal 3 - Admin App
-cd admin-app
-npm install
-
-# Terminal 4 - User App
-cd user-app
-npm install
+Ensure you have a local PostgreSQL instance running. Create a blank database named `feature_flags`.
+Create an `.env` file in the `backend/` directory:
+```env
+# Replace <USERNAME> and <PASSWORD> with your local Postgres credentials
+DATABASE_URL=postgresql://<USERNAME>:<PASSWORD>@localhost:5432/feature_flags
+JWT_SECRET=supersecret_key_change_in_production
+PORT=3001
 ```
 
-## 🏃‍♂️ How to Run
-Once dependencies are installed and the database is configured, start all servers simultaneously.
-
+### 2. Run Prisma Migrations
+Sync the Prisma schema with your PostgreSQL database to generate the tables.
 ```bash
-# Terminal 1 - Backend (Runs on Port 3001)
 cd backend
-npm run dev
-
-# Terminal 2 - Super Admin App (Runs on Port 5173)
-cd super-admin-app
-npm run dev
-
-# Terminal 3 - Admin App (Runs on Port 5174)
-cd admin-app
-npm run dev
-
-# Terminal 4 - User App (Runs on Port 5175)
-cd user-app
-npm run dev
+npm install
+npx prisma db push
 ```
 
-## 📚 API Documentation (Swagger)
-The backend includes auto-generated Swagger documentation. Once the backend server is running, you can view the interactive API docs at:
+### 3. Install Frontend Dependencies
+Open separate terminal windows for each application:
+```bash
+# Super Admin App
+cd super-admin-app && npm install
+
+# Admin App
+cd admin-app && npm install
+
+# User App
+cd user-app && npm install
+```
+
+---
+
+## 🏃‍♂️ Running the System
+
+Start all four micro-applications simultaneously in separate terminal windows:
+
+```bash
+cd backend && npm run dev              # Backend API (Port 3001)
+cd super-admin-app && npm run dev      # Super Admin UI (Port 5173)
+cd admin-app && npm run dev            # Org Admin UI (Port 5174)
+cd user-app && npm run dev             # End User UI (Port 5175)
+```
+
+### 📚 API Documentation (Swagger)
+The backend features an interactive Swagger UI for API exploration. Once the backend is running, navigate to:
 👉 **[http://localhost:3001/api-docs](http://localhost:3001/api-docs)**
 
-## 🧪 Testing the Flow
+---
 
-1. **Log in as Super Admin**: 
-   - Navigate to `http://localhost:5173`
-   - Use the default credentials:
-     - **Email**: `admin@super.com`
-     - **Password**: `superpassword`
-   - Create a new Organization (e.g., "Byepo").
+## 🧪 Testing the E2E Flow
 
-2. **Sign up as an Organization Admin**:
-   - Navigate to `http://localhost:5174`
-   - Select "Byepo" from the organization dropdown.
-   - Enter your email and password to create an admin account.
-   - Log in and create a new feature flag (e.g., `b2b_checkout`).
-
-3. **Verify as an End User**:
-   - Navigate to `http://localhost:5175`
-   - Select "Byepo" from the organization dropdown.
-   - Enter `b2b_checkout` as the feature key.
-   - The system will return whether the feature is enabled or disabled!
+1. **Provision a Tenant**: Navigate to the Super Admin App (`http://localhost:5173`). Log in using `admin@super.com` / `superpassword`. Create a new organization (e.g., "Acme Corp").
+2. **Manage Flags**: Navigate to the Admin App (`http://localhost:5174`). Select "Acme Corp", sign up with a new email, and log in. Create a feature flag (e.g., `beta_dashboard`).
+3. **Check Status**: Navigate to the User App (`http://localhost:5175`). Select "Acme Corp" and enter the feature key `beta_dashboard` to see its live status.
