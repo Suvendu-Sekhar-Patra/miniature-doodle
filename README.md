@@ -9,6 +9,7 @@ A full-stack, multi-tenant feature flag management system built for SaaS applica
 - **Styling**: Tailwind CSS
 - **Authentication**: Custom JWT implementation (`jsonwebtoken` & `bcryptjs`)
 - **Architecture**: MVC (Model-View-Controller) Pattern for the backend API
+- **API Documentation**: Swagger UI (OpenAPI 3.0)
 
 ## 📂 Project Structure
 The repository is structured as a monorepo containing 4 main applications:
@@ -72,6 +73,10 @@ npm run dev
 cd user-app
 npm run dev
 ```
+
+## 📚 API Documentation (Swagger)
+The backend includes auto-generated Swagger documentation. Once the backend server is running, you can view the interactive API docs at:
+👉 **[http://localhost:3001/api-docs](http://localhost:3001/api-docs)**
 
 ## 🧪 Testing the Flow
 
