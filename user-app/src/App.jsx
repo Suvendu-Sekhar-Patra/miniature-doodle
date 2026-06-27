@@ -16,13 +16,18 @@ function App() {
 
   const fetchPublicOrgs = async () => {
     try {
-      // Reusing the public endpoint from admin routes
       const res = await fetch(`${API_URL}/admin/organizations/public`);
       const data = await res.json();
-      setOrgs(data);
-      if (data.length > 0) setSelectedOrgName(data[0].name);
+      if (res.ok && Array.isArray(data)) {
+        setOrgs(data);
+        if (data.length > 0) setSelectedOrgName(data[0].name);
+      } else {
+        console.error('Failed to fetch orgs:', data.error);
+        setError(data.error || 'Failed to load organizations');
+      }
     } catch (err) {
       console.error('Failed to fetch orgs:', err);
+      setError('Cannot connect to backend');
     }
   };
 

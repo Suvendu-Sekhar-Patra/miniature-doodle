@@ -32,10 +32,16 @@ function App() {
     try {
       const res = await fetch(`${API_URL}/organizations/public`);
       const data = await res.json();
-      setOrgs(data);
-      if (data.length > 0) setOrgId(data[0].id.toString());
+      if (res.ok && Array.isArray(data)) {
+        setOrgs(data);
+        if (data.length > 0) setOrgId(data[0].id.toString());
+      } else {
+        console.error('Failed to fetch orgs:', data.error);
+        setError(data.error || 'Failed to load organizations');
+      }
     } catch (err) {
       console.error(err);
+      setError('Cannot connect to backend');
     }
   };
 
